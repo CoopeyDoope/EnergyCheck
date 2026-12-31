@@ -89,6 +89,11 @@ def meter_resources(call):
     return out
 
 
+def days_back(usage):
+    """Bright can fill in history over several days, so keep asking for 90 days until most of it is here."""
+    return 9 if sum(1 for v in usage["d"].values() if v[2]) >= 60 else 90
+
+
 def pull_meter(user, password, usage, today):
     head = {"applicationId": GLOW_APP}
     try:
@@ -103,7 +108,7 @@ def pull_meter(user, password, usage, today):
     found = meter_resources(lambda path: fetch(GLOW + path, head))
     if "e" not in found:
         return False
-    start = today - dt.timedelta(days=9 if usage["d"] else 90)
+    start = today - dt.timedelta(days=days_back(usage))
     fresh = {}
     for kind, (rid, factor) in found.items():
         day = start

@@ -44,6 +44,14 @@ class Tests(unittest.TestCase):
         u.store_days(use, {"2027-01-04": {"e": [.2] * 10 + [0] * 38}}, today)
         self.assertEqual(use["d"]["2027-01-04"][0], 9.6)
 
+    def test_history_is_requested_until_filled(self):
+        use = EMPTY()
+        self.assertEqual(u.days_back(use), 90)
+        use["d"] = {str(i): [1, 1, 1] for i in range(59)}
+        self.assertEqual(u.days_back(use), 90)
+        use["d"]["x"] = [1, 1, 1]
+        self.assertEqual(u.days_back(use), 9)
+
     def keys(self, today, use=None, state=STATE):
         return [a[0] for a in u.alerts(state, use or EMPTY(), MARKET(), today)]
 
