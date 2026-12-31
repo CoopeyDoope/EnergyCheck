@@ -1,0 +1,74 @@
+{
+ "cap": {
+  "name": "January price cap",
+  "eu": 32.11,
+  "es": 61.59,
+  "gu": 10.89,
+  "gs": 29.73,
+  "from": "2027-01-01"
+ },
+ "caps": [
+  {
+   "from": "2027-01-01",
+   "typ": 2166,
+   "st": "confirmed"
+  },
+  {
+   "from": "2027-04-01",
+   "typ": 2151,
+   "st": "forecast"
+  },
+  {
+   "from": "2027-07-01",
+   "typ": 1959,
+   "st": "forecast"
+  },
+  {
+   "from": "2027-10-01",
+   "typ": 2000,
+   "st": "rough forecast"
+  }
+ ],
+ "deals": [
+  {
+   "id": "plusnet150",
+   "name": "Plusnet Full Fibre 150",
+   "price": 21.99,
+   "rise": 4,
+   "mo": 24,
+   "mbps": 150,
+   "setup": 0,
+   "seen": "2026-12-26"
+  },
+  {
+   "id": "talktalk150",
+   "name": "TalkTalk Full Fibre 150",
+   "price": 22,
+   "rise": 4,
+   "mo": 24,
+   "mbps": 150,
+   "setup": 0,
+   "seen": "2026-12-28"
+  },
+  {
+   "id": "bt150",
+   "name": "BT Full Fibre 150",
+   "price": 26.99,
+   "rise": 4,
+   "mo": 24,
+   "mbps": 150,
+   "setup": 0,
+   "seen": "2026-12-28"
+  },
+  {
+   "id": "sky500",
+   "name": "Sky Full Fibre 500",
+   "price": 26,
+   "rise": 0,
+   "mo": 24,
+   "mbps": 500,
+   "setup": 5,
+   "seen": "2026-12-26"
+  }
+ ]
+}
