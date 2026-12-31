@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>EnergyCheck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2447e8"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="EnergyCheck"><meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body>
+<main id="app">
+
+<section data-t="home" class="on">
+<div class="band sky" id="hero"><div class="in"><div>
+<h1 style="font-size:20px">EnergyCheck</h1>
+<div id="tick" class="num">£&ndash;</div><p id="tickn">Loading your home</p></div>
+<svg id="house" viewBox="0 0 360 332" role="group" aria-label="Your house, coloured by monthly running cost">
+<path d="M0 292H360V332H0Z" fill="#2f9e5b"/><rect x="262" y="18" width="24" height="54" fill="#fff"/><path d="M180 2 356 96H4Z" fill="#11183a"/><rect x="16" y="94" width="328" height="200" fill="#fff"/>
+<g id="rooms"></g></svg></div></div>
+<div class="band sun"><div class="in" id="act"></div></div>
+<div class="band"><div class="in two"><div><h2>A typical month</h2><div id="month"></div></div><div><h2>Best ways to cut it</h2><div id="top3" class="list"></div></div></div></div>
+<div class="band" style="padding-top:0"><div class="in"><h2>Dates that matter</h2><div id="dates" class="list"></div></div></div>
+</section>
+
+<section data-t="energy">
+<div class="band sky"><div class="in"><h1>Your meters</h1><p id="pace"></p><div class="row"><button class="btn" data-a="sheet" data-k="reading">Add a reading</button></div></div></div>
+<div class="band hide" id="feed"><div class="in two"><div><h2>Your last two weeks</h2><div id="fdays" class="cols"></div><p class="sm mut" id="fdn"></p></div><div><h2>When you use electricity</h2><div id="fprof" class="prof"></div><div class="row sp sm mut"><span>Midnight</span><span>6am</span><span>Noon</span><span>6pm</span><span>Midnight</span></div><p id="fbase"></p></div></div></div>
+<div class="band"><div class="in two"><div><h2>What each month should cost</h2><div id="cols"></div><div class="key"><span><i style="background:var(--hot)"></i>Gas</span><span><i style="background:var(--sun)"></i>Electricity</span><span><i style="background:var(--sky)"></i>Standing charges</span></div><p class="sm mut" id="colsn"></p></div>
+<div><h2>Readings</h2><div id="reads" class="list"></div></div></div></div>
+<div class="band" style="padding-top:0"><div class="in"><h2>What this is based on</h2><div id="basis" class="list"></div></div></div>
+<div class="band sun"><div class="in"><h2>Connections</h2><div id="conn" class="list" style="--line:#11183a40"></div></div></div>
+</section>
+
+<section data-t="devices">
+<div class="band sky"><div class="in" id="gap"></div></div>
+<div class="band"><div class="in"><div class="row sp"><h2>Most expensive first</h2><button class="btn" data-a="add">Add a device</button></div>
+<div class="scroll" id="rf"></div>
+<div class="two" style="gap:12px"><label class="sm mut">Show cost per<select id="per"><option value="365">Day</option><option value="12" selected>Month</option><option value="1">Year</option></select></label><label class="sm mut">Priced at<select id="price"></select></label></div>
+<div id="devs" class="list"></div></div></div>
+<div class="band sun"><div class="in"><h2>Cheaper ways to do the same thing</h2><p id="swn"></p><div id="swaps" class="list" style="--line:#11183a40"></div></div></div>
+</section>
+
+<section data-t="switch">
+<div class="band sun"><div class="in" id="verdict"></div></div>
+<div class="band"><div class="in two"><div><h2>On your usage, per year</h2><div id="offers" class="list"></div><div class="row"><button class="btn alt" data-a="sheet" data-k="offer">Add a quote</button></div></div>
+<div><h2 id="fch">Price cap against the fix</h2><div id="fc" class="q4"></div><p class="sm mut" id="fcn"></p></div></div></div>
+<div class="band sky"><div class="in"><h2>If you left the fix early</h2><p id="ben"></p><label>Months into the deal: <b id="bem">6</b><input type="range" id="ber" min="1" max="14" value="6"></label><div id="beo" class="num" style="font-size:44px;font-weight:800"></div><p id="bed"></p></div></div>
+</section>
+
+<section data-t="internet">
+<div class="band sun"><div class="in" id="netv"></div></div>
+<div class="band"><div class="in two"><div><h2>Deals to beat</h2><label class="sm mut">Slowest speed you'd accept<select id="spd"><option value="0">Any speed</option><option value="100">100 Mbps</option><option value="300">300 Mbps</option><option value="500">500 Mbps</option></select></label><div id="deals" class="list"></div><div class="row"><button class="btn alt" data-a="sheet" data-k="deal">Add a deal</button></div><p class="sm mut">Averages include the price rises each provider states. These are national prices, so check which networks reach your address with the <a href="https://checker.ofcom.org.uk/">Ofcom checker</a>.</p></div>
+<div><h2>Ask for a better price</h2><p id="script" style="border-left:0;background:var(--track);padding:16px;border-radius:12px"></p><div class="row"><button class="btn alt" data-a="copy">Copy script</button></div></div></div></div>
+</section>
+</main>
+
+<nav id="nav" aria-label="Sections">
+<a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>Home</a>
+<a href="#energy"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Meters</a>
+<a href="#devices"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4"/></svg>Devices</a>
+<a href="#switch"><svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Switch</a>
+<a href="#internet"><svg viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0M12 20h.01"/></svg>Internet</a></nav>
+<dialog id="dlg"><form id="frm" novalidate></form></dialog>
+<div id="toast" role="status"><span></span><button data-a="undo">Undo</button></div>
+<script src="store.js"></script><script src="app.js"></script>
+</body></html>

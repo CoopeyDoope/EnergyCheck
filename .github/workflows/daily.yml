@@ -1,0 +1,48 @@
+name: Daily update
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["jobs/**", ".github/workflows/daily.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data-branch
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install cryptography pywebpush==2.5.0
+      - run: python -m unittest discover -s jobs
+      - run: python jobs/update.py data-branch
+        env:
+          BRIGHT_USERNAME: ${{ secrets.BRIGHT_USERNAME }}
+          BRIGHT_PASSWORD: ${{ secrets.BRIGHT_PASSWORD }}
+          DATA_PASSPHRASE: ${{ secrets.DATA_PASSPHRASE }}
+      - name: Save to the data branch
+        working-directory: data-branch
+        run: |
+          git config user.name "EnergyCheck"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "Daily update"
+          for i in 1 2 3; do git push -q origin HEAD:data && exit 0; git pull -q --rebase origin data; done
+          exit 1

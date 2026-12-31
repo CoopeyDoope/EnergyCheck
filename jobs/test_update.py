@@ -1,0 +1,71 @@
+import datetime as dt
+import unittest
+
+import update as u
+import vault
+
+CFG = {"salt": "AAECAwQFBgcICQoLDA0ODw==", "iterations": 1000}
+JAN = {"name": "January price cap", "from": "2027-01-01", "eu": 32.11, "es": 61.59, "gu": 10.89, "gs": 29.73}
+MARKET = lambda: {"cap": dict(JAN), "caps": [{"from": "2027-01-01", "typ": 2166, "st": "confirmed"},
+                                             {"from": "2027-04-01", "typ": 2151, "st": "forecast"},
+                                             {"from": "2027-07-01", "typ": 1959, "st": "forecast"}]}
+STATE = {"app/settings": {"usage": {"e": 3000, "g": 9000}, "plan": {"name": "Old", "end": "2027-01-12", "eu": ""},
+                          "net": {"end": "2027-02-01"}},
+         "offers/a": {"name": "Fix A", "eu": 26, "es": 60, "gu": 8, "gs": 30, "seen": "2026-12-31"}}
+EMPTY = lambda: {"d": {}, "h": {}, "sent": []}
+
+
+class Tests(unittest.TestCase):
+    def test_vault_round_trip_and_wrong_key(self):
+        box = vault.seal({"a": "£"}, vault.derive(" pass ", CFG))
+        self.assertEqual(vault.unseal(box, vault.derive("pass", CFG)), {"a": "£"})
+        with self.assertRaises(Exception):
+            vault.unseal(box, vault.derive("other", CFG))
+
+    def test_cap_feed_and_rebase(self):
+        feed = {"period": {"effectiveFrom": "2027-04-01"}, "data": {"regions": [{"slug": "yorkshire",
+                "electricity": {"unitRatePencePerKwh": 32.0, "standingChargePencePerDay": 70.0, "typicalAnnualCostGbp": 1000},
+                "gas": {"unitRatePencePerKwh": 10.5, "standingChargePencePerDay": 30.0}}]}}
+        m, new = MARKET(), u.read_cap(feed, "yorkshire")
+        self.assertEqual(new["name"], "April price cap")
+        self.assertTrue(u.update_cap(m, new))
+        self.assertEqual([c["from"] for c in m["caps"]], ["2027-04-01", "2027-07-01"])
+        self.assertFalse(u.update_cap(m, JAN))
+
+    def test_bad_cap_feed_is_refused(self):
+        with self.assertRaises(ValueError):
+            u.number({"unitRate": 900}, "unit", 5, 100)
+
+    def test_days(self):
+        use, today = EMPTY(), dt.date(2027, 1, 5)
+        u.store_days(use, {"2027-01-04": {"e": [.2] * 48, "g": [.5] * 48}, "2027-01-05": {"e": [.2] * 20 + [0] * 28}}, today)
+        self.assertEqual(use["d"]["2027-01-04"], [9.6, 24.0, 1])
+        self.assertEqual(use["d"]["2027-01-05"][2], 0)
+        u.store_days(use, {"2027-01-04": {"e": [.2] * 10 + [0] * 38}}, today)
+        self.assertEqual(use["d"]["2027-01-04"][0], 9.6)
+
+    def keys(self, today, use=None, state=STATE):
+        return [a[0] for a in u.alerts(state, use or EMPTY(), MARKET(), today)]
+
+    def test_alert_dates(self):
+        self.assertEqual(self.keys(dt.date(2026, 12, 31)), ["end14-2027-01-12"])
+        self.assertIn("end0-2027-01-12", self.keys(dt.date(2027, 1, 12)))
+        self.assertIn("net30-2027-02-01", self.keys(dt.date(2027, 1, 12)))
+        self.assertIn("cap-2027-01-01", self.keys(dt.date(2027, 1, 1)))
+
+    def test_spike_gap_and_month(self):
+        use = EMPTY()
+        for i in range(31):
+            use["d"][str(dt.date(2027, 1, 1) + dt.timedelta(days=i))] = [10, 30, 1]
+        use["d"]["2027-01-31"] = [25, 30, 1]
+        k = self.keys(dt.date(2027, 2, 1), use)
+        self.assertIn("spike0-2027-01-31", k)
+        self.assertIn("month-2027-01", k)
+        self.assertIn("gap-2027-01-31", self.keys(dt.date(2027, 2, 6), use))
+
+    def test_empty_state(self):
+        self.assertEqual(u.alerts({}, EMPTY(), MARKET(), dt.date(2027, 3, 1)), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
