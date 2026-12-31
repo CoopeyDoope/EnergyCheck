@@ -83,7 +83,7 @@ window.EC = (() => {
     sync,
     backup: () => JSON.stringify(Object.fromEntries(Object.entries(map).filter(([p, x]) => x.v && !p.startsWith('push/')).map(([p, x]) => [p, x.v])), null, 1),
     restore(s) {
-      const o = JSON.parse(s), ok = /^(app|devices|readings|offers|deals)\/[\w-]{1,40}$/, ps = Object.keys(o).filter(p => ok.test(p) && o[p] && typeof o[p] === 'object');
+      const o = JSON.parse(s), ok = /^(app|devices|readings|offers|deals|bills)\/[\w-]{1,40}$/, ps = Object.keys(o).filter(p => ok.test(p) && o[p] && typeof o[p] === 'object');
       if (!ps.length) throw Error('empty'); const t = Date.now(); for (const p of ps) map[p] = { v: o[p], t }; persist(); fire(); later(); return ps.length;
     },
     async alerts() {

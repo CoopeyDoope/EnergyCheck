@@ -27,15 +27,17 @@
 <div class="band hide" id="feed"><div class="in two"><div><h2>Your last two weeks</h2><div id="fdays" class="cols"></div><p class="sm mut" id="fdn"></p></div><div><h2>When you use electricity</h2><div id="fprof" class="prof"></div><div class="row sp sm mut"><span>Midnight</span><span>6am</span><span>Noon</span><span>6pm</span><span>Midnight</span></div><p id="fbase"></p></div></div></div>
 <div class="band"><div class="in two"><div><h2>What each month should cost</h2><div id="cols"></div><div class="key"><span><i style="background:var(--hot)"></i>Gas</span><span><i style="background:var(--sun)"></i>Electricity</span><span><i style="background:var(--sky)"></i>Standing charges</span></div><p class="sm mut" id="colsn"></p></div>
 <div><h2>Readings</h2><div id="reads" class="list"></div></div></div></div>
+<div class="band sky"><div class="in"><div class="row sp"><h2>What you've paid</h2><button class="btn" data-a="sheet" data-k="bill">Add a bill</button></div><div class="row" id="bv"></div><div id="bills"></div></div></div>
 <div class="band" style="padding-top:0"><div class="in"><h2>What this is based on</h2><div id="basis" class="list"></div></div></div>
 <div class="band sun"><div class="in"><h2>Connections</h2><div id="conn" class="list" style="--line:#11183a40"></div></div></div>
 </section>
 
 <section data-t="devices">
 <div class="band sky"><div class="in" id="gap"></div></div>
+<div class="band sun hide" id="runb"><div class="in"><h2>Running now</h2><div id="runs" class="list" style="--line:#11183a40"></div></div></div>
 <div class="band"><div class="in"><div class="row sp"><h2>Most expensive first</h2><button class="btn" data-a="add">Add a device</button></div>
 <div class="scroll" id="rf"></div>
-<div class="two" style="gap:12px"><label class="sm mut">Show cost per<select id="per"><option value="365">Day</option><option value="12" selected>Month</option><option value="1">Year</option></select></label><label class="sm mut">Priced at<select id="price"></select></label></div>
+<div class="two" style="gap:12px"><label class="sm mut">Show cost per<select id="per"><option value="m">Minute of use</option><option value="h">Hour of use</option><option value="365">Day</option><option value="12" selected>Month</option><option value="1">Year</option></select></label><label class="sm mut">Priced at<select id="price"></select></label></div>
 <div id="devs" class="list"></div></div></div>
 <div class="band sun"><div class="in"><h2>Cheaper ways to do the same thing</h2><p id="swn"></p><div id="swaps" class="list" style="--line:#11183a40"></div></div></div>
 </section>
