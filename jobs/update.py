@@ -233,7 +233,16 @@ def alerts(state, usage, market, today):
     e, g = float(use.get("e") or 0), float(use.get("g") or 0)
     offers = [v for k, v in state.items() if k.startswith("offers/") and v]
     best = pick(offers, e, g)
-    end = day_of(plan.get("end"))
+    nxt = home.get("next") or {}
+    start = day_of(nxt.get("start"))
+    waiting = bool(start and start > today)
+    if start and not waiting:
+        plan = nxt
+    if start and (start - today).days in (0, 1):
+        when = "today" if start == today else "tomorrow"
+        out.append((f"start-{when}-{start}", "energy", f"Your new tariff starts {when}",
+                    "Take a gas and electricity reading " + ("now." if start == today else "tomorrow.")))
+    end = None if waiting else day_of(plan.get("end"))  # nothing to chase once a new fix is confirmed
     if end:
         left = (end - today).days
         step = next((n for n in (0, 1, 3, 14, 49) if 0 <= left <= n), None)

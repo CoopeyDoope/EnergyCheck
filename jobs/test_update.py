@@ -97,6 +97,15 @@ class Tests(unittest.TestCase):
         finally:
             u.fetch = real
 
+    def test_confirmed_next_tariff(self):
+        s = {**STATE, "app/settings": {**STATE["app/settings"], "net": {}, "next": {
+            "name": "New", "start": "2027-01-20", "end": "2028-01-19", "eu": 26, "es": 60, "gu": 8, "gs": 30, "fee": 50}}}
+        keys = lambda d: [k for k in self.keys(d, state=s) if not k.startswith("cap")]
+        self.assertEqual(keys(dt.date(2027, 1, 11)), [])
+        self.assertEqual(keys(dt.date(2027, 1, 19)), ["start-tomorrow-2027-01-20"])
+        self.assertEqual(keys(dt.date(2027, 1, 20)), ["start-today-2027-01-20"])
+        self.assertEqual(keys(dt.date(2027, 12, 5)), ["end49-2028-01-19"])
+
     def test_shape(self):
         self.assertEqual(u.shape(STATE, "e"), u.WE)
         year = {f"bills/{m}": {"from": f"2026-{m:02}-01", "to": f"2026-{m:02}-28", "ek": 560 if m in (1, 2, 12) else 280}
