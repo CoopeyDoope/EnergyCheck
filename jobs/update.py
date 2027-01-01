@@ -261,6 +261,10 @@ def alerts(state, usage, market, today):
             if gain > 25 and seen and (today - seen).days <= 14:
                 out.append((f"deal-{best['name']}-{best.get('eu')}", "switch", "A deal beats your fix",
                             f"{best['name']} would save about {money(gain)} after exit fees."))
+    week_on = today + dt.timedelta(days=7)
+    if home.get("heat") and today.month in (3, 10) and today.weekday() == 6 and week_on.month != today.month:
+        out.append((f"clock-{today}", "heating", "The clocks have changed",
+                    "Check your thermostat shows the right time, or the heating will run an hour out."))
     net_end = day_of((home.get("net") or {}).get("end"))
     if net_end:
         left = (net_end - today).days

@@ -106,6 +106,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(keys(dt.date(2027, 1, 20)), ["start-today-2027-01-20"])
         self.assertEqual(keys(dt.date(2027, 12, 5)), ["end49-2028-01-19"])
 
+    def test_clock_change(self):
+        s = {"app/settings": {"heat": {"wk": []}}}
+        self.assertEqual(self.keys(dt.date(2027, 3, 28), state=s), ["clock-2027-03-28"])
+        self.assertEqual(self.keys(dt.date(2027, 3, 21), state=s), [])
+
     def test_shape(self):
         self.assertEqual(u.shape(STATE, "e"), u.WE)
         year = {f"bills/{m}": {"from": f"2026-{m:02}-01", "to": f"2026-{m:02}-28", "ek": 560 if m in (1, 2, 12) else 280}
