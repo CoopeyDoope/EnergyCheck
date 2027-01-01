@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -89,6 +90,17 @@ def meter_resources(call):
     return out
 
 
+def patient(call, tries=3, wait=5):
+    """Retry when Bright is busy or briefly broken."""
+    for n in range(tries):
+        try:
+            return call()
+        except urllib.error.HTTPError as err:
+            if n == tries - 1 or (err.code != 429 and err.code < 500):
+                raise
+            time.sleep(wait * (n + 1))
+
+
 def days_back(usage):
     """Bright can fill in history over several days, so keep asking for 90 days until most of it is here."""
     return 9 if sum(1 for v in usage["d"].values() if v[2]) >= 60 else 90
@@ -97,7 +109,7 @@ def days_back(usage):
 def pull_meter(user, password, usage, today):
     head = {"applicationId": GLOW_APP}
     try:
-        auth = fetch(GLOW + "/auth", head, {"username": user, "password": password})
+        auth = patient(lambda: fetch(GLOW + "/auth", head, {"username": user, "password": password}))
     except urllib.error.HTTPError as err:
         if err.code in (400, 401, 403):
             raise LoginFailed from None
@@ -105,22 +117,34 @@ def pull_meter(user, password, usage, today):
     if not auth.get("valid") or not auth.get("token"):
         raise LoginFailed
     head["token"] = auth["token"]
-    found = meter_resources(lambda path: fetch(GLOW + path, head))
+    found = meter_resources(lambda path: patient(lambda: fetch(GLOW + path, head)))
     if "e" not in found:
         return False
     start = today - dt.timedelta(days=days_back(usage))
-    fresh = {}
+    now = dt.datetime.now(UTC).replace(microsecond=0, tzinfo=None)
+    fresh, failed, worked = {}, [], 0
     for kind, (rid, factor) in found.items():
-        day = start
-        while day <= today:
-            last = min(day + dt.timedelta(days=8), today)
-            q = urllib.parse.urlencode({"from": f"{day}T00:00:00", "to": f"{last}T23:59:59",
+        last = today  # newest first, so a gap in old history never blocks recent days
+        while last >= start:
+            day = max(last - dt.timedelta(days=8), start)
+            until = min(dt.datetime.combine(last, dt.time(23, 59, 59)), now)
+            q = urllib.parse.urlencode({"from": f"{day}T00:00:00", "to": until.isoformat(),
                                         "period": "PT30M", "offset": 0, "function": "sum"})
-            for stamp, value in fetch(f"{GLOW}/resource/{rid}/readings?{q}", head).get("data", []):
+            try:
+                data = patient(lambda: fetch(f"{GLOW}/resource/{rid}/readings?{q}", head)).get("data", [])
+                worked += 1
+            except urllib.error.HTTPError as err:
+                failed.append(err.code)
+                data = []
+            for stamp, value in data:
                 t = dt.datetime.fromtimestamp(stamp, UTC).astimezone(LONDON)
                 slots = fresh.setdefault(str(t.date()), {}).setdefault(kind, [0] * 48)
                 slots[t.hour * 2 + t.minute // 30] += (value or 0) * factor
-            day = last + dt.timedelta(days=1)
+            last = day - dt.timedelta(days=1)
+    if failed:
+        print(f"Meter requests: {worked} worked, {len(failed)} failed with codes {sorted(set(failed))}")
+    if not worked:
+        raise RuntimeError("no readings request worked")
     return store_days(usage, fresh, today)
 
 
@@ -331,7 +355,7 @@ def main(folder):
                     status["meter"] = "login"
                 except Exception as err:
                     status["meter"] = "error"
-                    print("Meter not read:", type(err).__name__)
+                    print("Meter not read:", type(err).__name__, getattr(err, "code", ""))
             if any(k.startswith("push/") and v for k, v in state.items()):
                 try:
                     status["alerts"] = "ok" if send(state, usage, alerts(state, usage, market, today)) else "error"

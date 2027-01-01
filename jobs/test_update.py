@@ -71,6 +71,29 @@ class Tests(unittest.TestCase):
         self.assertIn("month-2027-01", k)
         self.assertIn("gap-2027-01-31", self.keys(dt.date(2027, 2, 6), use))
 
+    def test_import_survives_failed_chunks(self):
+        today = dt.datetime.now(u.LONDON).date()
+        noon = lambda d: int(dt.datetime.combine(d, dt.time(12), u.UTC).timestamp())
+
+        def fake(url, head=None, body=None):
+            if url.endswith("/auth"):
+                return {"valid": True, "token": "t"}
+            if url.endswith("/virtualentity"):
+                return [{"veId": "v"}]
+            if url.endswith("/resources"):
+                return {"resources": [{"classifier": "electricity.consumption", "resourceId": "r", "baseUnit": "kWh"}]}
+            if f"to={today}" in url:
+                return {"data": [[noon(today), .5]]}
+            raise u.urllib.error.HTTPError(url, 400, "bad", {}, None)
+
+        real, u.fetch = u.fetch, fake
+        try:
+            use = EMPTY()
+            self.assertTrue(u.pull_meter("a", "b", use, today))
+            self.assertEqual(use["d"][str(today)], [.5, 0, 0])
+        finally:
+            u.fetch = real
+
     def test_shape(self):
         self.assertEqual(u.shape(STATE, "e"), u.WE)
         year = {f"bills/{m}": {"from": f"2026-{m:02}-01", "to": f"2026-{m:02}-28", "ek": 560 if m in (1, 2, 12) else 280}
