@@ -3,7 +3,7 @@
 Home energy, appliance and broadband costs, with advice on when to switch.
 
 - `docs/` is the app, served by GitHub Pages. No build step.
-- `jobs/` is the daily job, run by `.github/workflows/daily.yml` at 07:17 UTC. It updates the price cap, reads the smart meter through Bright, and sends phone alerts.
+- `jobs/` is the daily job, run by `.github/workflows/daily.yml` at 07:17 and 11:43 UTC. It updates the price cap, reads the smart meter through Bright, and sends phone alerts.
 - The `data` branch holds what the app and job share. `market.json` and `status.json` are plain. `state.json` and `usage.json` are encrypted with your passphrase.
 
 ## Setup

@@ -143,6 +143,33 @@ def store_days(usage, fresh, today):
     return any_data
 
 
+# ---------- seasonal shape ----------
+
+def shape(state, kind):
+    """Monthly shares of a year's use, from bills once they cover most of a year. Same method as the app."""
+    total, count = [0.0] * 12, [0] * 12
+    for path, bill in state.items():
+        if not path.startswith("bills/") or not bill:
+            continue
+        value, a, b = float(bill.get(kind + "k") or 0), day_of(bill.get("from")), day_of(bill.get("to"))
+        if not value or not a or not b or not 0 <= (b - a).days < 400:
+            continue
+        length = (b - a).days + 1
+        for i in range(length):
+            m = (a + dt.timedelta(days=i)).month - 1
+            total[m] += value / length
+            count[m] += 1
+    default = WE if kind == "e" else WG
+    if sum(count) < 300:
+        return default
+    rate = [t / c if c else 0 for t, c in zip(total, count)]
+    if any(not r and not (rate[m - 1] and rate[(m + 1) % 12]) for m, r in enumerate(rate)):
+        return default
+    size = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    year = [(r or (rate[m - 1] + rate[(m + 1) % 12]) / 2) * size[m] for m, r in enumerate(rate)]
+    return [y / sum(year) for y in year]
+
+
 # ---------- alerts ----------
 
 def day_of(s):
@@ -232,7 +259,7 @@ def alerts(state, usage, market, today):
                 cost = (te * float(plan["eu"]) + tg * float(plan["gu"] or 0)
                         + days * (float(plan["es"] or 0) + float(plan["gs"] or 0))) / 100
                 text += f", costing about {money(cost)}"
-            pace = round((te / (e * WE[m]) - 1) * 100)
+            pace = round((te / (e * shape(state, "e")[m]) - 1) * 100)
             text += f". Electricity was {abs(pace)}% {'above' if pace > 0 else 'below'} the expected pace." if pace else "."
             out.append((f"month-{month}", "energy", "Last month's energy", text))
     return out

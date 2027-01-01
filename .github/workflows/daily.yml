@@ -3,6 +3,7 @@ name: Daily update
 on:
   schedule:
     - cron: "17 7 * * *"
+    - cron: "43 11 * * *" # second try, as GitHub can delay or skip a scheduled run
   workflow_dispatch:
   push:
     branches: [main]

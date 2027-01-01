@@ -71,6 +71,14 @@ class Tests(unittest.TestCase):
         self.assertIn("month-2027-01", k)
         self.assertIn("gap-2027-01-31", self.keys(dt.date(2027, 2, 6), use))
 
+    def test_shape(self):
+        self.assertEqual(u.shape(STATE, "e"), u.WE)
+        year = {f"bills/{m}": {"from": f"2026-{m:02}-01", "to": f"2026-{m:02}-28", "ek": 560 if m in (1, 2, 12) else 280}
+                for m in range(1, 13)}
+        s = u.shape(year, "e")
+        self.assertAlmostEqual(sum(s), 1)
+        self.assertAlmostEqual(s[0] / s[6], 2)
+
     def test_empty_state(self):
         self.assertEqual(u.alerts({}, EMPTY(), MARKET(), dt.date(2027, 3, 1)), [])
 
