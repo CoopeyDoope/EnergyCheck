@@ -82,8 +82,9 @@ class Tests(unittest.TestCase):
                 return [{"veId": "v"}]
             if url.endswith("/resources"):
                 return {"resources": [{"classifier": "electricity.consumption", "resourceId": "r", "baseUnit": "kWh"}]}
-            if f"to={today}" in url:
-                return {"data": [[noon(today), .5]]}
+            first = dt.date.fromisoformat(url.split("from=")[1][:10])
+            if first >= today - dt.timedelta(days=2):
+                return {"data": [[noon(first), .5]]}
             raise u.urllib.error.HTTPError(url, 400, "bad", {}, None)
 
         real, u.fetch = u.fetch, fake
@@ -91,6 +92,8 @@ class Tests(unittest.TestCase):
             use = EMPTY()
             self.assertTrue(u.pull_meter("a", "b", use, today))
             self.assertEqual(use["d"][str(today)], [.5, 0, 0])
+            self.assertEqual(len(use["d"]), 3)
+            self.assertFalse(use["gas"])
         finally:
             u.fetch = real
 

@@ -124,9 +124,9 @@ def pull_meter(user, password, usage, today):
     now = dt.datetime.now(UTC).replace(microsecond=0, tzinfo=None)
     fresh, failed, worked = {}, [], 0
     for kind, (rid, factor) in found.items():
-        last = today  # newest first, so a gap in old history never blocks recent days
+        last, step = today, 9  # newest first, so a gap in old history never blocks recent days
         while last >= start:
-            day = max(last - dt.timedelta(days=8), start)
+            day = max(last - dt.timedelta(days=step - 1), start)
             until = min(dt.datetime.combine(last, dt.time(23, 59, 59)), now)
             q = urllib.parse.urlencode({"from": f"{day}T00:00:00", "to": until.isoformat(),
                                         "period": "PT30M", "offset": 0, "function": "sum"})
@@ -135,6 +135,11 @@ def pull_meter(user, password, usage, today):
                 worked += 1
             except urllib.error.HTTPError as err:
                 failed.append(err.code)
+                if err.code == 400:  # Bright refuses ranges that start before its history does
+                    if step == 1:
+                        break
+                    step = 1  # go a day at a time to find where it begins
+                    continue
                 data = []
             for stamp, value in data:
                 t = dt.datetime.fromtimestamp(stamp, UTC).astimezone(LONDON)
@@ -145,6 +150,7 @@ def pull_meter(user, password, usage, today):
         print(f"Meter requests: {worked} worked, {len(failed)} failed with codes {sorted(set(failed))}")
     if not worked:
         raise RuntimeError("no readings request worked")
+    usage["gas"] = "g" in found
     return store_days(usage, fresh, today)
 
 
@@ -278,8 +284,8 @@ def alerts(state, usage, market, today):
             days = (today.replace(day=1) - dt.timedelta(days=1)).day
             scale = days / len(got)
             te, tg = sum(x[0] for x in got) * scale, sum(x[1] for x in got) * scale
-            text = f"About {te:.0f} kWh of electricity and {tg:.0f} kWh of gas"
-            if plan.get("eu") and day_of(plan.get("end")) and day_of(plan["end"]) >= today:
+            text = f"About {te:.0f} kWh of electricity" + (f" and {tg:.0f} kWh of gas" if tg else "")
+            if tg and plan.get("eu") and day_of(plan.get("end")) and day_of(plan["end"]) >= today:
                 cost = (te * float(plan["eu"]) + tg * float(plan["gu"] or 0)
                         + days * (float(plan["es"] or 0) + float(plan["gs"] or 0))) / 100
                 text += f", costing about {money(cost)}"
@@ -351,6 +357,7 @@ def main(folder):
             if user and password:
                 try:
                     status["meter"] = "ok" if pull_meter(user, password, usage, today) else "waiting"
+                    status["gas"] = bool(usage.get("gas"))
                 except LoginFailed:
                     status["meter"] = "login"
                 except Exception as err:
